@@ -1,5 +1,31 @@
 import { QuantizeScale } from '../src/quantize-scale';
 
+it('identifies a quantize scale and its clone as quantize', () => {
+  const scale = new QuantizeScale();
+  expect(scale.type).toBe('quantize');
+  expect(scale.clone().type).toBe('quantize');
+});
+
+it('clones the thresholds for a non-default domain with the default range', () => {
+  const scale = new QuantizeScale().domain([10, 20]).unknown('missing');
+  const copy = scale.clone();
+
+  expect(copy.thresholds()).toEqual([15]);
+  expect(copy.scale(12)).toBe(0);
+  expect(copy.scale(15)).toBe(1);
+  expect(copy.invertExtent(0)).toEqual([10, 15]);
+  expect(copy.scale(NaN)).toBe('missing');
+  copy.domain([0, 100]);
+  expect(scale.thresholds()).toEqual([15]);
+});
+
+it('clones a custom quantize range and domain together', () => {
+  const scale = new QuantizeScale().domain([10, 40]).range(['a', 'b', 'c']);
+  const copy = scale.clone();
+  expect(copy.thresholds()).toEqual([20, 30]);
+  expect(copy.scale(25)).toBe('b');
+});
+
 it('new QuantizeScale() has the expected defaults', () => {
   const s = new QuantizeScale();
 
