@@ -4,7 +4,7 @@ import { forceTicks, niceLinear, stepTicks, ticks } from './utils/tick-sample';
 import type { DiscretizingScaleType, IBaseScale } from './interface';
 
 export class QuantizeScale implements IBaseScale {
-  readonly type: DiscretizingScaleType = ScaleEnum.Quantile;
+  readonly type: DiscretizingScaleType = ScaleEnum.Quantize;
 
   protected _range: any[] = [0, 1];
   protected _domain: number[] = [0.5];
@@ -86,8 +86,8 @@ export class QuantizeScale implements IBaseScale {
 
   clone(): QuantizeScale {
     return new QuantizeScale()
-      .domain([this.x0, this.x1], true)
-      .range(this._range)
+      .range(this._range, true)
+      .domain([this.x0, this.x1])
       .unknown(this._unknown) as QuantizeScale;
   }
 
