@@ -21,6 +21,22 @@ test('ordinal(x) maps a unique name x in the domain to the corresponding value y
   expect(s.scale(Number(2))).toBe('c');
 });
 
+test('ordinal.invert(y) returns the corresponding domain value for each output', function () {
+  const s = new OrdinalScale().domain(['a', 'b', 'c']).range([10, 20, 30]);
+  for (const value of s.domain()) {
+    expect(s.invert(s.scale(value))).toBe(value);
+  }
+  expect(s.invert(40)).toBeUndefined();
+});
+
+test('ordinal.invert(y) uses the first matching output and ignores unused range entries', function () {
+  const s = new OrdinalScale().domain(['a', 'b', 'c']).range([10, 20]);
+  expect(s.invert(10)).toBe('a');
+  s.range([10, 20, 10, 40]);
+  expect(s.invert(10)).toBe('a');
+  expect(s.invert(40)).toBeUndefined();
+});
+
 test('ordinal(x) when range are objects array', function () {
   const colorA = { gradient: 'liner' };
   const colorB = { gradient: 'radial' };
