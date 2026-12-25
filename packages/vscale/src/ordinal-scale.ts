@@ -78,12 +78,8 @@ export class OrdinalScale extends BaseScale implements IOrdinalScale {
 
   // d3-scale里没有对ordinal-scale添加invert能力，这里只做简单的映射
   invert(d: any): any {
-    // 找到index
-    let i = 0;
-    while (i < this._ordinalRange.length && this._ordinalRange[i] !== d) {
-      i++;
-    }
-    return this._domain[(i - 1) % this._domain.length];
+    const i = this._ordinalRange.indexOf(d);
+    return i < 0 ? undefined : this._domain[i];
   }
 
   domain(): any[];
