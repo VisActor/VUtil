@@ -27,9 +27,15 @@ export class IdentityScale implements IBaseScale {
     return this._specified[input];
   }
 
-  // TODO checkPoint
   clone(): IBaseScale {
-    return new IdentityScale().unknown(this._unknown).domain(this._domain).specified(this._specified);
+    const copy = new IdentityScale().unknown(this._unknown);
+    if (this._domain) {
+      copy.domain(this._domain.slice());
+    }
+    if (this._specified) {
+      copy.specified(this._specified);
+    }
+    return copy;
   }
 
   scale(d: any): any {
