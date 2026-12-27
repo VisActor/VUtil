@@ -229,6 +229,20 @@ test('band.clone() copies all fields', function () {
   expect(s2.paddingOuter()).toBe(s1.paddingOuter());
 });
 
+test('band.clone() keeps minimum and maximum bandwidth independent', function () {
+  for (const [min, max] of [
+    [30, 'auto'],
+    ['auto', 40],
+    [10, 40]
+  ] as const) {
+    const source = new BandScale().domain(['a', 'b', 'c', 'd']).range([0, 80]).minBandwidth(min).maxBandwidth(max);
+    const copy = source.clone();
+    expect(copy.minBandwidth()).toBe(source.minBandwidth());
+    expect(copy.maxBandwidth()).toBe(source.maxBandwidth());
+    expect(copy.bandwidth()).toBeCloseTo(source.bandwidth());
+  }
+});
+
 test('band.clone() isolates changes to the domain', function () {
   const s1 = new BandScale().domain(['foo', 'bar']).range([0, 2]);
   const s2 = s1.clone();

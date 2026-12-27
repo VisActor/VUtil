@@ -496,7 +496,7 @@ export class BandScale extends OrdinalScale implements IBandLikeScale {
       .align(this._align, true)
       .bandwidth(this._userBandwidth ?? 'auto', true)
       .maxBandwidth(this._maxBandwidth ?? 'auto', true)
-      .minBandwidth(this._maxBandwidth ?? 'auto');
+      .minBandwidth(this._minBandwidth ?? 'auto');
     return bandScale;
   }
 }
