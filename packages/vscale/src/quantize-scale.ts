@@ -132,11 +132,10 @@ export class QuantizeScale implements IBaseScale {
    * @param count
    */
   niceMin(count: number = 10): this {
-    const maxD = this._domain[this._domain.length - 1];
     const niceDomain = niceLinear(this.domain(), count);
 
     if (niceDomain) {
-      niceDomain[niceDomain.length - 1] = maxD;
+      niceDomain[niceDomain.length - 1] = this.x1;
       this.domain(niceDomain);
     }
 
@@ -150,11 +149,10 @@ export class QuantizeScale implements IBaseScale {
    * @returns
    */
   niceMax(count: number = 10): this {
-    const minD = this._domain[0];
     const niceDomain = niceLinear(this.domain(), count);
 
     if (niceDomain) {
-      niceDomain[0] = minD;
+      niceDomain[0] = this.x0;
       this.domain(niceDomain);
     }
 
