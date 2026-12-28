@@ -34,9 +34,13 @@ ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 import { clamp, isArray, isNil, isNumber, isValid } from '../common';
 import hslToRgb from './hslToRgb';
+import oklchToRgb from './oklchToRgb';
 import rgbToHsl from './rgbToHsl';
 
 const REG_HEX = /^#([0-9a-f]{3,8})$/;
+const CSS_NUMBER_PATTERN = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?';
+const REG_NUMBER_OR_PERCENT = new RegExp(`^(${CSS_NUMBER_PATTERN})(%?)$`);
+const REG_HUE = new RegExp(`^(${CSS_NUMBER_PATTERN})(deg|rad|grad|turn)?$`);
 
 const DEFAULT_COLORS_OPACITY = {
   transparent: 0xffffff00
@@ -263,6 +267,92 @@ const setHex = (formatValue: string, forceHex?: boolean) => {
   return undefined;
 };
 
+const parseOklchNumberOrPercent = (token: string, percentScale: number): number | undefined => {
+  if (token === 'none') {
+    return 0;
+  }
+  const match = REG_NUMBER_OR_PERCENT.exec(token);
+  if (!match) {
+    return undefined;
+  }
+  const value = parseFloat(match[1]);
+  if (!isFinite(value)) {
+    return undefined;
+  }
+  return match[2] === '%' ? (value / 100) * percentScale : value;
+};
+
+const parseOklchHue = (token: string): number | undefined => {
+  if (token === 'none') {
+    return 0;
+  }
+  const match = REG_HUE.exec(token);
+  if (!match) {
+    return undefined;
+  }
+  const value = parseFloat(match[1]);
+  if (!isFinite(value)) {
+    return undefined;
+  }
+  switch (match[2]) {
+    case 'rad':
+      return (value * 180) / Math.PI;
+    case 'grad':
+      return value * 0.9;
+    case 'turn':
+      return value * 360;
+    default:
+      return value;
+  }
+};
+
+const parseOklch = (formatValue: string): RGB | undefined => {
+  if (!formatValue.startsWith('oklch(') || !formatValue.endsWith(')')) {
+    return undefined;
+  }
+  const body = formatValue.slice(6, -1).trim();
+  if (!body) {
+    return undefined;
+  }
+
+  const slashParts = body.split('/');
+  if (slashParts.length > 2) {
+    return undefined;
+  }
+
+  const channelStr = slashParts[0].trim();
+  if (!channelStr) {
+    return undefined;
+  }
+  const channels = channelStr.split(/\s+/);
+  if (channels.length !== 3) {
+    return undefined;
+  }
+
+  const l = parseOklchNumberOrPercent(channels[0], 1);
+  const c = parseOklchNumberOrPercent(channels[1], 0.4);
+  const h = parseOklchHue(channels[2]);
+  if (l === undefined || c === undefined || h === undefined) {
+    return undefined;
+  }
+
+  let opacity = 1;
+  if (slashParts.length === 2) {
+    const alphaStr = slashParts[1].trim();
+    if (!alphaStr) {
+      return undefined;
+    }
+    const parsedAlpha = parseOklchNumberOrPercent(alphaStr, 1);
+    if (parsedAlpha === undefined) {
+      return undefined;
+    }
+    opacity = clamp(parsedAlpha, 0, 1);
+  }
+
+  const { r, g, b } = oklchToRgb(l, c, h);
+  return new RGB(r, g, b, opacity);
+};
+
 export class Color {
   color!: RGB;
 
@@ -331,6 +421,11 @@ export class Color {
       const rgb = hslToRgb(parseInt(aColor[0], 10), parseInt(aColor[1], 10), parseInt(aColor[2], 10));
 
       return new RGB(rgb.r, rgb.g, rgb.b, parseFloat(aColor[3]));
+    }
+
+    // case5: oklch
+    if (formatValue.startsWith('oklch(')) {
+      return parseOklch(formatValue);
     }
 
     return;
