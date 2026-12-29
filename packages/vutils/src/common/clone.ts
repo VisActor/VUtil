@@ -70,6 +70,9 @@ export default function clone(parent: any, circular = false, depth = 0, prototyp
     }
 
     for (const i in parent) {
+      if (i === '__proto__') {
+        continue;
+      }
       child[i] = _clone(parent[i], depth - 1);
     }
 

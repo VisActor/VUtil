@@ -41,6 +41,9 @@ export default function cloneDeep(value: any, ignoreWhen?: (value: any) => boole
   if (result) {
     while (++index < (props || value).length) {
       const key = props ? props[index] : index;
+      if (key === '__proto__') {
+        continue;
+      }
       const subValue = value[key];
 
       if (excludeKeys && excludeKeys.includes(key.toString())) {

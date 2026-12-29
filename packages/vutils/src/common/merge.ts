@@ -3,6 +3,9 @@ import isArrayLike from './isArrayLike';
 import isPlainObject from './isPlainObject';
 import isValid from './isValid';
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const hasOwn = Object.prototype.hasOwnProperty;
+
 export function baseMerge(target: any, source: any, shallowArray: boolean = false, skipTargetArray: boolean = false) {
   if (source) {
     if (target === source) {
@@ -20,6 +23,9 @@ export function baseMerge(target: any, source: any, shallowArray: boolean = fals
       let propIndex = -1;
       while (length--) {
         const key = props[++propIndex];
+        if (UNSAFE_KEYS.has(key)) {
+          continue;
+        }
         // skipArray 这个是vchart spec的特有逻辑
         if (
           isValid(iterable[key]) &&
@@ -44,7 +50,10 @@ function baseMergeDeep(
   shallowArray: boolean = false,
   skipTargetArray: boolean = false
 ) {
-  const objValue = target[key];
+  if (UNSAFE_KEYS.has(key)) {
+    return;
+  }
+  const objValue = hasOwn.call(target, key) ? target[key] : undefined;
   const srcValue = source[key];
   let newValue = source[key];
   let isCommon = true;
@@ -87,8 +96,10 @@ function baseMergeDeep(
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 function assignMergeValue(target: object, key: string, value: any) {
+  if (UNSAFE_KEYS.has(key)) {
+    return;
+  }
   if ((value !== undefined && !eq(target[key], value)) || (value === undefined && !(key in target))) {
-    // 不考虑 __proto__ 的赋值处理
     target[key] = value;
   }
 }
