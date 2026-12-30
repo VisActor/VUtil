@@ -1,5 +1,18 @@
 import { QuantizeScale } from '../src/quantize-scale';
 
+it('niceMin and niceMax keep the opposite domain endpoint regardless of the bucket count', () => {
+  const domain = [1.13, 9.81];
+  const [lo, hi] = new QuantizeScale().domain(domain).nice(5).domain();
+  for (const range of [['only'], ['a', 'b'], ['a', 'b', 'c', 'd']]) {
+    const left = new QuantizeScale().domain(domain).range(range).niceMin(5);
+    const right = new QuantizeScale().domain(domain).range(range).niceMax(5);
+    expect(left.domain()).toEqual([lo, domain[1]]);
+    expect(right.domain()).toEqual([domain[0], hi]);
+    expect(left.thresholds()).toEqual(new QuantizeScale().range(range).domain([lo, domain[1]]).thresholds());
+    expect(right.thresholds()).toEqual(new QuantizeScale().range(range).domain([domain[0], hi]).thresholds());
+  }
+});
+
 it('new QuantizeScale() has the expected defaults', () => {
   const s = new QuantizeScale();
 
