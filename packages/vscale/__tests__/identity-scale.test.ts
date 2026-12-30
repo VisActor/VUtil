@@ -1,5 +1,33 @@
 import { IdentityScale } from '../src/identity-scale';
 
+test('clone works without a domain or specified values', () => {
+  const scale = new IdentityScale();
+  const clone = scale.clone();
+
+  expect(clone).toBeInstanceOf(IdentityScale);
+  expect(clone.domain()).toBeUndefined();
+  expect(clone.scale('a')).toBe('a');
+});
+
+test('clone keeps a domain and unknown value without requiring overrides', () => {
+  const scale = new IdentityScale().domain(['a']).unknown('missing');
+  const clone = scale.clone();
+
+  expect(clone.scale('a')).toBe('a');
+  expect(clone.scale('b')).toBe('missing');
+  scale.domain(['b']);
+  expect(clone.domain()).toEqual(['a']);
+});
+
+test('clone copies specified values independently without a domain', () => {
+  const scale = new IdentityScale().specified({ a: 0 });
+  const clone = scale.clone();
+
+  scale.specified({ a: 1 });
+  expect(clone.scale('a')).toBe(0);
+  expect(clone.scale('b')).toBe('b');
+});
+
 test('IdentityScale of any values', () => {
   const scale = new IdentityScale();
 
