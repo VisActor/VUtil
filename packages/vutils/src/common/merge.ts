@@ -1,9 +1,9 @@
 import isArray from './isArray';
 import isArrayLike from './isArrayLike';
 import isPlainObject from './isPlainObject';
+import isPrototype from './isPrototype';
 import isValid from './isValid';
 
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const hasOwn = Object.prototype.hasOwnProperty;
 
 export function baseMerge(target: any, source: any, shallowArray: boolean = false, skipTargetArray: boolean = false) {
@@ -23,14 +23,15 @@ export function baseMerge(target: any, source: any, shallowArray: boolean = fals
       let propIndex = -1;
       while (length--) {
         const key = props[++propIndex];
-        if (UNSAFE_KEYS.has(key)) {
+        if (key === '__proto__') {
           continue;
         }
+        const ownTargetValue = hasOwn.call(target, key) ? target[key] : undefined;
         // skipArray 这个是vchart spec的特有逻辑
         if (
           isValid(iterable[key]) &&
           typeof iterable[key] === 'object' &&
-          (!skipTargetArray || !isArray(target[key]))
+          (!skipTargetArray || !isArray(ownTargetValue))
         ) {
           baseMergeDeep(target, source, key, shallowArray, skipTargetArray);
         } else {
@@ -50,9 +51,6 @@ function baseMergeDeep(
   shallowArray: boolean = false,
   skipTargetArray: boolean = false
 ) {
-  if (UNSAFE_KEYS.has(key)) {
-    return;
-  }
   const objValue = hasOwn.call(target, key) ? target[key] : undefined;
   const srcValue = source[key];
   let newValue = source[key];
@@ -72,6 +70,8 @@ function baseMergeDeep(
       while (++index < length) {
         newValue[index] = objValue[index];
       }
+    } else {
+      newValue = [];
     }
   }
   // else if (isArray(srcValue) && shallowArray) {
@@ -81,7 +81,7 @@ function baseMergeDeep(
   else if (isPlainObject(srcValue)) {
     newValue = objValue ?? {};
     // 不考虑 prototype 的额外处理
-    if (typeof objValue === 'function' || typeof objValue !== 'object') {
+    if (typeof objValue === 'function' || typeof objValue !== 'object' || objValue === null || isPrototype(objValue)) {
       newValue = {};
     }
   } else {
@@ -96,9 +96,6 @@ function baseMergeDeep(
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 function assignMergeValue(target: object, key: string, value: any) {
-  if (UNSAFE_KEYS.has(key)) {
-    return;
-  }
   if ((value !== undefined && !eq(target[key], value)) || (value === undefined && !(key in target))) {
     target[key] = value;
   }

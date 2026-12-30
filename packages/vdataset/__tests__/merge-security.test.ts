@@ -7,7 +7,7 @@ describe('vdataset merge security', () => {
     delete (Object.prototype as any).polluted;
   });
 
-  it('mergeDeepImmer should ignore constructor.prototype and __proto__ keys', () => {
+  it('mergeDeepImmer should prevent prototype pollution while preserving own constructor and prototype fields', () => {
     const payload = JSON.parse(
       '{"delimiter":",","constructor":{"prototype":{"enableHtmlAttribute":true}},"__proto__":{"polluted":true}}'
     );
@@ -15,6 +15,7 @@ describe('vdataset merge security', () => {
     const merged = mergeDeepImmer({ delimiter: ',' }, payload);
 
     expect(merged.delimiter).toBe(',');
+    expect(merged.constructor).toEqual({ prototype: { enableHtmlAttribute: true } });
     expect(({} as any).enableHtmlAttribute).toBeUndefined();
     expect(({} as any).polluted).toBeUndefined();
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'enableHtmlAttribute')).toBe(false);
@@ -39,5 +40,25 @@ describe('vdataset merge security', () => {
     expect(dataView.latestData[1]).toEqual({ x: 'B', y: '2' });
     expect(({} as any).enableHtmlAttribute).toBeUndefined();
     expect(({} as any).polluted).toBeUndefined();
+  });
+
+  it('DataView.setFields should preserve own prototype and constructor field configs', () => {
+    const dataSet = new DataSet();
+    const dataView = new DataView(dataSet, { name: 'fields-preserve' });
+
+    dataView.parse([
+      { prototype: 'A', constructor: 'C1', value: 1 },
+      { prototype: 'B', constructor: 'C2', value: 2 }
+    ]);
+    dataView.setFields(
+      {
+        prototype: { type: 'ordinal', domain: ['A'] }
+      },
+      true
+    );
+    dataView.reRunAllTransform();
+
+    expect(dataView.latestData).toEqual([{ prototype: 'A', constructor: 'C1', value: 1 }]);
+    expect(({} as any).prototype).toBeUndefined();
   });
 });

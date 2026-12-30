@@ -1,8 +1,13 @@
 /* eslint-disable @typescript-eslint/ban-types */
 import { cloneDeep, isObject } from '@visactor/vutils';
 
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const hasOwn = Object.prototype.hasOwnProperty;
+
+function isPrototypeObject(value: any): boolean {
+  const Ctor = value && value.constructor;
+  const proto = (typeof Ctor === 'function' && Ctor.prototype) || Object.prototype;
+  return value === proto;
+}
 
 /**
  * 深拷贝
@@ -15,14 +20,19 @@ export const mergeDeepImmer = function (target: Object, ...sources: Array<Object
 };
 
 function _mergeOptionDeep(target: Object, source: Object, key: string) {
-  if (UNSAFE_KEYS.has(key)) {
+  if (key === '__proto__') {
     return;
   }
   const sourceValue = source[key];
   if (sourceValue === undefined) {
     target[key] = null; // undefined 转为 null 并且也覆盖
   } else if (typeof sourceValue === 'object' && sourceValue !== null) {
-    if (!hasOwn.call(target, key) || typeof target[key] !== 'object' || target[key] === null) {
+    if (
+      !hasOwn.call(target, key) ||
+      typeof target[key] !== 'object' ||
+      target[key] === null ||
+      isPrototypeObject(target[key])
+    ) {
       target[key] = {};
     }
     for (const _key of Object.keys(sourceValue)) {
