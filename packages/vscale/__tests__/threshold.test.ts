@@ -69,3 +69,21 @@ it('threshold.invertExtent(y) returns the domain extent for the specified range 
   expect(x.invertExtent(c)).toEqual([2 / 3, undefined]);
   expect(x.invertExtent({})).toEqual([undefined, undefined]);
 });
+
+it('threshold.invertExtent ignores thresholds beyond the current range', () => {
+  const x = new ThresholdScale().domain([10, 20, 30]).range(['low', 'high']);
+  expect(x.scale(40)).toBe('high');
+  expect(x.invertExtent('high')).toEqual([10, undefined]);
+
+  x.range(['low', 'medium', 'high']);
+  expect(x.invertExtent('medium')).toEqual([10, 20]);
+  expect(x.invertExtent('high')).toEqual([20, undefined]);
+  expect(x.domain()).toEqual([10, 20, 30]);
+});
+
+it('threshold.invertExtent leaves both ends open for a single output', () => {
+  const x = new ThresholdScale().range(['only']).domain([0, 1]);
+  expect(x.scale(-1)).toBe('only');
+  expect(x.scale(2)).toBe('only');
+  expect(x.invertExtent('only')).toEqual([undefined, undefined]);
+});

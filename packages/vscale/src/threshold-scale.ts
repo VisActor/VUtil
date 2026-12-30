@@ -27,7 +27,8 @@ export class ThresholdScale implements IBaseScale {
 
   invertExtent(y: any) {
     const i = this._range.indexOf(y);
-    return [this._domain[i - 1], this._domain[i]];
+    // scale() only searches the first n thresholds, so its last bucket is open-ended.
+    return [this._domain[i - 1], i < this.n ? this._domain[i] : undefined];
   }
 
   domain(): any[];
