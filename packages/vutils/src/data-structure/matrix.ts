@@ -388,18 +388,14 @@ export class Matrix implements IMatrix {
       const r = Math.sqrt(a * a + b * b);
       result.rotateDeg = b > 0 ? Math.acos(a / r) : -Math.acos(a / r);
       result.scaleX = r;
-      result.scaleY = delta / r;
-      result.skewX = (a * c + b * d) / delta;
-      result.skewY = 0;
+      if (c !== 0 || d !== 0) {
+        result.scaleY = delta / r;
+        result.skewX = (a * c + b * d) / delta;
+      }
     } else if (c !== 0 || d !== 0) {
-      const s = Math.sqrt(c * c + d * d);
-      result.rotateDeg = Math.PI / 2 - (d > 0 ? Math.acos(-c / s) : -Math.acos(c / s));
-      result.scaleX = delta / s;
-      result.scaleY = s;
-      result.skewX = 0;
-      result.skewY = (a * c + b * d) / delta;
-    } else {
-      // a = b = c = d = 0
+      // With no first column, the second is scaleY * (-sin, cos).
+      result.rotateDeg = Math.atan2(-c, d);
+      result.scaleY = Math.sqrt(c * c + d * d);
     }
 
     result.rotateDeg = radianToDegree(result.rotateDeg);
