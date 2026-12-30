@@ -2,6 +2,12 @@
   "name": "@visactor/vscale",
   "entries": [
     {
+      "version": "1.0.30",
+      "tag": "@visactor/vscale_v1.0.30",
+      "date": "Wed, 30 Dec 2026 09:58:47 GMT",
+      "comments": {}
+    },
+    {
       "version": "1.0.29",
       "tag": "@visactor/vscale_v1.0.29",
       "date": "Fri, 20 Nov 2026 07:53:36 GMT",
