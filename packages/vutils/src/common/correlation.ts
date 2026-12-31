@@ -1,12 +1,21 @@
 export type CorrelationMethod = 'pearson' | 'spearman' | 'kendall';
 
-function pearson(x: readonly number[], y: readonly number[]): number | undefined {
-  let sx = 0;
-  let sy = 0;
-  for (let i = 0; i < x.length; i++) {
-    sx = Math.max(sx, Math.abs(x[i]));
-    sy = Math.max(sy, Math.abs(y[i]));
+function pearsonScale(values: readonly number[]) {
+  let min = values[0];
+  let max = values[0];
+  for (const value of values) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
   }
+  // 同号样本先去掉公共偏移，保留相邻数值之差。跨零时保留零原点，避免极值相减溢出。
+  const origin = min > 0 ? min : max < 0 ? max : 0;
+  const scale = Math.max(max - origin, origin - min);
+  return { origin, scale };
+}
+
+function pearson(x: readonly number[], y: readonly number[]): number | undefined {
+  const { origin: ox, scale: sx } = pearsonScale(x);
+  const { origin: oy, scale: sy } = pearsonScale(y);
   if (!sx || !sy) {
     return undefined;
   }
@@ -15,8 +24,8 @@ function pearson(x: readonly number[], y: readonly number[]): number | undefined
   let cx = 0;
   let cy = 0;
   for (let i = 0; i < x.length; i++) {
-    const vx = x[i] / sx - cx;
-    const vy = y[i] / sy - cy;
+    const vx = (x[i] - ox) / sx - cx;
+    const vy = (y[i] - oy) / sy - cy;
     const tx = mx + vx;
     const ty = my + vy;
     cx = tx - mx - vx;
@@ -30,8 +39,8 @@ function pearson(x: readonly number[], y: readonly number[]): number | undefined
   let yy = 0;
   let xy = 0;
   for (let i = 0; i < x.length; i++) {
-    const dx = x[i] / sx - mx;
-    const dy = y[i] / sy - my;
+    const dx = (x[i] - ox) / sx - mx;
+    const dy = (y[i] - oy) / sy - my;
     xx += dx * dx;
     yy += dy * dy;
     xy += dx * dy;
