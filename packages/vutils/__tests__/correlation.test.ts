@@ -62,3 +62,17 @@ test.each(['pearson', 'spearman', 'kendall'] as const)('%s handles constant and 
   expect(correlation([1, 1, 1], [1, 2, 3], method)).toBeUndefined();
   expect(correlation([1, 2, 3], [1, 1, 1], method)).toBeUndefined();
 });
+
+test('Pearson preserves small intervals between microsecond timestamps', () => {
+  const t = 1700000000000000;
+  expect(correlation([t, t + 1], [0, 1])).toBeCloseTo(1, 12);
+  expect(correlation([0, 1], [-t, -t - 1])).toBeCloseTo(-1, 12);
+});
+
+test('Pearson is invariant to shifts of either series', () => {
+  const x = [0, 1, 2, 3];
+  const y = [0, 1, 1, 0];
+  const shifted = x.map(value => 1e12 + value);
+  expect(correlation(shifted, y)).toBeCloseTo(0, 12);
+  expect(correlation(y, shifted)).toBeCloseTo(0, 12);
+});
