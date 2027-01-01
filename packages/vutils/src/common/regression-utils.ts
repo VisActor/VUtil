@@ -1,4 +1,4 @@
-import isNil from './isNil';
+import { visitPoints } from './regression-solver';
 import { normalQuantile as invNorm } from './normalQuantile';
 export { invNorm };
 
@@ -37,27 +37,17 @@ export function computeLinearCIComponents(
   y: (d: any) => number,
   predict: (x: number) => number
 ): LinearCIComponents {
-  // simple local scanner to avoid circular imports
   let min = Infinity;
   let max = -Infinity;
   let n = 0;
   let sumX = 0;
 
-  for (let i = 0; i < data.length; i++) {
-    const d = data[i];
-    let dx = x(d);
-    let dy = y(d);
-    if (!isNil(dx) && (dx = +dx) >= dx && !isNil(dy) && (dy = +dy) >= dy) {
-      if (dx < min) {
-        min = dx;
-      }
-      if (dx > max) {
-        max = dx;
-      }
-      n++;
-      sumX += dx;
-    }
-  }
+  visitPoints(data, x, y, dx => {
+    min = Math.min(min, dx);
+    max = Math.max(max, dx);
+    n++;
+    sumX += dx;
+  });
 
   if (n === 0) {
     return { min, max, n, X: 0, SSE: 0, Sxx: 0 };
@@ -66,17 +56,12 @@ export function computeLinearCIComponents(
   const X = sumX / n;
   let SSE = 0;
   let Sxx = 0;
-  for (let i = 0; i < data.length; i++) {
-    const d = data[i];
-    let dx = x(d);
-    let dy = y(d);
-    if (!isNil(dx) && (dx = +dx) >= dx && !isNil(dy) && (dy = +dy) >= dy) {
-      const r = dy - predict(dx);
-      SSE += r * r;
-      const dxc = dx - X;
-      Sxx += dxc * dxc;
-    }
-  }
+  visitPoints(data, x, y, (dx, dy) => {
+    const r = dy - predict(dx);
+    SSE += r * r;
+    const dxc = dx - X;
+    Sxx += dxc * dxc;
+  });
 
   return { min, max, n, X, SSE, Sxx };
 }

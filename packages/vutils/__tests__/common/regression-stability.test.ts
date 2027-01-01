@@ -54,3 +54,23 @@ test('LOWESS also preserves the local response scale in both exact and interpola
     }
   }
 });
+
+test.each([
+  { x: null, y: 500 },
+  { x: undefined, y: 500 },
+  { x: NaN, y: 500 },
+  { x: Infinity, y: 500 },
+  { x: 5, y: -Infinity }
+])('regression diagnostics exclude the same incomplete pair as the fit: %p', invalid => {
+  const rows = [1, 3, 2, 5, 7].map((y, x) => ({ x, y }));
+  const mixed = [...rows, invalid];
+  for (const fit of [
+    regressionLinear,
+    (data: any[]) => regressionPolynomial(data, undefined, undefined, { degree: 2 })
+  ]) {
+    const clean = fit(rows);
+    const model = fit(mixed);
+    expect(model.rSquared).toBeCloseTo(clean.rSquared, 12);
+    expect(model.confidenceInterval(3)).toEqual(clean.confidenceInterval(3));
+  }
+});

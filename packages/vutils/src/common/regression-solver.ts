@@ -10,15 +10,26 @@ export interface RegressionBasis {
   yScale: number;
 }
 
-export function regressionPoints(data: readonly any[], x: (d: any) => number, y: (d: any) => number) {
-  const points: RegressionPoint[] = [];
-  data.forEach(d => {
+export function visitPoints(
+  data: readonly any[],
+  x: (d: any) => number,
+  y: (d: any) => number,
+  callback: (x: number, y: number, index: number) => void
+) {
+  data.forEach((d, i) => {
     const a = x(d);
     const b = y(d);
-    // 保留既有 accessor 对缺失观测的排除行为；无穷大不是可拟合观测。
+    // Use the same observations for fitting, scoring and confidence intervals.
     if (a != null && b != null && Number.isFinite(+a) && Number.isFinite(+b)) {
-      points.push({ x: +a, y: +b });
+      callback(+a, +b, i);
     }
+  });
+}
+
+export function regressionPoints(data: readonly any[], x: (d: any) => number, y: (d: any) => number) {
+  const points: RegressionPoint[] = [];
+  visitPoints(data, x, y, (a, b) => {
+    points.push({ x: a, y: b });
   });
   return points;
 }
