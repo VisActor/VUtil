@@ -1,5 +1,5 @@
-import isNil from './isNil';
 import {
+  visitPoints,
   regressionPoints,
   fitRegression,
   regressionPrediction,
@@ -28,21 +28,7 @@ export function ordinaryLeastSquares(uX: number, uY: number, uXY: number, uX2: n
   return { a, b };
 }
 
-export function visitPoints(
-  data: any[],
-  x: (d: any) => number,
-  y: (d: any) => number,
-  callback: (x: number, y: number, index: number) => void
-) {
-  for (let i = 0; i < data.length; i++) {
-    const d = data[i];
-    let xi = x(d);
-    let yi = y(d);
-    if (!isNil(xi) && (xi = +xi) >= xi && !isNil(yi) && (yi = +yi) >= yi) {
-      callback(xi, yi, i);
-    }
-  }
-}
+export { visitPoints };
 
 export function rSquared(
   data: any[],
@@ -53,17 +39,12 @@ export function rSquared(
 ) {
   let ssr = 0;
   let sst = 0;
-  for (let i = 0; i < data.length; i++) {
-    const d = data[i];
-    let yi = y(d);
-    if (!isNil(yi) && (yi = +yi) >= yi) {
-      const p = predict(x(d));
-      const r = yi - p;
-      ssr += r * r;
-      const t = yi - uY;
-      sst += t * t;
-    }
-  }
+  visitPoints(data, x, y, (xi, yi) => {
+    const r = yi - predict(xi);
+    ssr += r * r;
+    const t = yi - uY;
+    sst += t * t;
+  });
   return sst === 0 ? 0 : 1 - ssr / sst;
 }
 
